@@ -1213,6 +1213,8 @@ def tampil_draft():
                     elif b["jenis"] == "tabel":
                         st.markdown(f"**Tabel:** {b.get('judul') or '(tanpa judul)'}")
                         st.caption(" | ".join(b["baris"][0]))
+                    elif b["jenis"] == "rumus":
+                        st.markdown(f"**Rumus:** `{b['teks']}`")
                     else:
                         teks = b["teks"]
                         st.markdown(teks if len(teks) <= 280 else teks[:280] + "…")
@@ -1311,6 +1313,7 @@ def tampil_bab():
 - Sub-subbab: pakai tombol **Tambah sub-subbab** di bawah kotak isi, atau ketik `### Judul`. Nomornya otomatis (mis. 1.1.1)
 - `1. teks`, `a. teks`, `(1) teks` untuk perincian tingkat 1, 2, dan 3
 - `*kata*` untuk huruf *miring* (istilah asing), `**kata**` untuk huruf **tebal**
+- `CO_{2}` untuk subskrip dan `m^{2}` untuk superskrip di tengah kalimat
 - Gambar: cara termudah pakai tombol **Tambah gambar** di bawah kotak isi subbab. Pilih filenya, isi judul, pilih letaknya, lalu penandanya ditulis otomatis. Penanda manual tetap bisa dipakai: `[[GAMBAR: nama_file.png | Judul Gambar | Sumber | lebar_cm]]`
 - **Atur susunan** menampilkan isi subbab sebagai daftar blok: gambar, tabel, dan rumus bisa dinaikkan atau diturunkan, dan gambar bisa diubah judul, sumber, lebar, atau filenya
 - Tabel (baris pertama = header, kolom dipisah `|`):
@@ -1320,7 +1323,11 @@ Tahun | Jumlah
 2024 | 150
 [[/TABEL]]
 ```
-- Rumus: `[[RUMUS: Y = a + bX]]`, bernomor (1), (2), dan seterusnya di kanan
+- Rumus: `[[RUMUS: Y = a + bX]]`, bernomor (1), (2), dan seterusnya di kanan. Di file Word rumusnya jadi Equation asli yang bisa diedit. Penulisan yang dikenali:
+  - `Y_{it}` dan `X^{2}` untuk subskrip dan superskrip, `\\frac{a}{b}` untuk pecahan, `\\sqrt{x}` untuk akar
+  - `\\sum_{i=1}^{n} X_i` untuk sigma, `\\alpha`, `\\beta`, `\\varepsilon` untuk huruf Yunani (atau ketik langsung α, β, ε)
+  - `\\bar{X}` dan `\\hat{\\beta}` untuk garis dan topi di atas huruf, `\\times`, `<=`, `>=`, `!=` untuk tanda
+  - `\\text{Laba Bersih}` untuk kata biasa yang spasinya harus tetap
 - Tabel dari Excel atau CSV: pakai **Sisipkan tabel dari Excel/CSV** di bawah, hasilnya penanda tabel yang sama
 - Rujukan silang: beri label berawalan `#` di ujung penanda, lalu tulis `[[REF: #label]]` di kalimat:
 ```

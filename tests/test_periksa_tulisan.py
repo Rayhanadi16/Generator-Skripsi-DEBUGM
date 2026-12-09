@@ -39,6 +39,26 @@ def test_kata_baku_tidak_ditandai(kata):
     assert pt.saran_untuk(kata) is None
 
 
+@pytest.mark.parametrize("kata, saran", [
+    ("defenisi", "definisi"), ("kecendrungan", "kecenderungan"), ("hektar", "hektare"), ("marjinal", "marginal"),
+    ("sinergitas", "sinergi"), ("meminimalisir", "meminimalkan"), ("diminimalisir", "diminimalkan"),
+    ("terakomodir", "terakomodasi"), ("diinventarisir", "diinventarisasi"), ("mendiskriditkan", "mendiskreditkan"),
+    ("menterapkan", "menerapkan"), ("memposisikan", "memosisikan"), ("mengenyampingkan", "mengesampingkan"),
+    ("kementrian", "kementerian"), ("pernafasan", "pernapasan"), ("tribulan", "triwulan"), ("alenia", "alinea"),
+    ("kenapa", "mengapa"), ("tapi", "tetapi"), ("tapinya", "tetapinya"),
+])
+def test_tambahan_kbbi(kata, saran):
+    assert pt.saran_untuk(kata) == saran
+
+
+@pytest.mark.parametrize("kata", [
+    "masukan", "kejatuhan", "eksportir", "atsiri", "seprovinsi", "hektare", "tetapi", "mengapa", "triwulan",
+    "toleransi", "meminimalkan", "sinergi", "mengesampingkan",
+])
+def test_tambahan_kbbi_tidak_salah_tunjuk(kata):
+    assert pt.saran_untuk(kata) is None
+
+
 @pytest.mark.parametrize("asli, hasil", [("analisa", "analisis"), ("Analisa", "Analisis"), ("ANALISA", "ANALISIS")])
 def test_pola_kapital(asli, hasil):
     assert pt.ganti_di_teks(f"Hasil {asli} data.", "analisa", "analisis") == (f"Hasil {hasil} data.", 1)

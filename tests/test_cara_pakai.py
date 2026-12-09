@@ -40,5 +40,11 @@ def test_jendela_yang_baru_memuat_link_panduan(aplikasi):
 
 
 def test_versi_1_12_tercatat():
-    assert pb.VERSI == "1.12"
-    assert pb.PEMBARUAN[0]["poin"] == ["Tombol Cara Pakai di pojok kanan atas membuka buku panduan penggunaan (PDF)."]
+    entri = next(e for e in pb.PEMBARUAN if e["versi"] == "1.12")
+    assert entri["poin"] == ["Tombol Cara Pakai di pojok kanan atas membuka buku panduan penggunaan (PDF)."]
+
+
+def test_versi_1_13_tercatat():
+    assert pb.VERSI == "1.13"
+    poin = " ".join(pb.PEMBARUAN[0]["poin"])
+    assert "kata tidak baku" in poin and "Equation Word" in poin

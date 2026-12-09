@@ -13,6 +13,7 @@ import re
 
 import periksa_tulisan
 import rujukan
+import rumus
 import sitasi
 from generator import (FORMAT_DEB_SV_UGM, RE_GAMBAR, RE_LIST1, RE_LIST2, RE_LIST3, RE_RUMUS, RE_TABEL_BUKA,
                        RE_TABEL_TUTUP, ROMAWI, format_dari, hitung_kata, jarak_footer_cm, judul_kapital,
@@ -147,6 +148,8 @@ def _inline(teks):
     t = re.sub(rf"{rujukan.BUKA}(.+?){rujukan.TUTUP}", r'<span class="ph">\1</span>', t)
     t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
     t = re.sub(r"\*(.+?)\*", r"<i>\1</i>", t)
+    t = re.sub(r"_\{([^{}\n]*)\}", r"<sub>\1</sub>", t)
+    t = re.sub(r"\^\{([^{}\n]*)\}", r"<sup>\1</sup>", t)
     return t
 
 
@@ -310,7 +313,7 @@ class PreviewHTML:
                     out.append(f'<div class="li" style="padding-left:{kiri + 0.63}cm"><span class="mk">{html.escape(el[2])}</span>{_inline(el[3])}</div>')
                 elif el[0] == "rumus":
                     self.no_rumus += 1
-                    out.append(f'<div class="eq"><span></span><span>{_inline(el[1])}</span><span>({self.no_rumus})</span></div>')
+                    out.append(f'<div class="eq"><span></span><span>{rumus.ke_html(el[1])}</span><span>({self.no_rumus})</span></div>')
                     pertama = False
                 elif el[0] == "tabel":
                     n_tabel += 1
@@ -477,6 +480,10 @@ class PreviewHTML:
         .rapat {{ line-height:1; margin-bottom:0; }}
         .li {{ text-indent:-0.63cm; }} .li .mk {{ display:inline-block; width:0.63cm; text-indent:0; }}
         .eq {{ display:flex; justify-content:space-between; margin:6pt 0; }} .eq span:first-child {{ width:1cm; }}
+        .fr {{ display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; margin:0 2px; }}
+        .fr > span + span {{ border-top:1px solid #000; }}
+        .ss, .nr {{ display:inline-flex; flex-direction:column; vertical-align:middle; font-size:0.75em; line-height:1; text-align:center; }}
+        .nr .sb {{ font-size:1.8em; }} .akar {{ border-top:1px solid #000; }}
         .cap {{ text-align:center; font-weight:bold; line-height:1; margin:12pt 0 6pt; }}
         .src {{ line-height:1; margin:3pt 0 12pt; text-align:left; }} .src.c {{ text-align:center; }}
         .fig {{ text-align:center; margin-top:12pt; line-height:1; }}

@@ -31,6 +31,7 @@ Kamu cukup mengisi identitas, isi bab, pustaka, dan gambar. Format diatur otomat
 | `tabel_impor.py` | Pembaca tabel dari Excel (.xlsx) atau CSV |
 | `rujukan.py` | Rujukan silang: label pada gambar, tabel, dan rumus, serta penanda `[[REF]]` |
 | `ekspor_pdf.py` | PDF pratinjau lewat LibreOffice |
+| `rumus.py` | Rumus: penulisan ringkas mirip LaTeX ke Equation Word (OMML) dan preview, serta membaca Equation dari draft |
 | `susun_isi.py` | Susunan blok isi subbab: menyisipkan, memindah, dan mengubah gambar, sub-subbab, tabel, dan rumus lewat tombol |
 | `periksa_tulisan.py` | Periksa tulisan: kata tidak baku, kemungkinan typo, dan istilah asing belum miring |
 | `data/kata_tidak_baku.csv` | Daftar kata tidak baku yang dipakai Periksa tulisan |

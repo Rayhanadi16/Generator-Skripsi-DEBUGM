@@ -12,6 +12,22 @@ BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustu
 
 PEMBARUAN = [
     {
+        "versi": "1.13",
+        "tanggal": date(2026, 12, 9),
+        "judul": "Rumus Word asli dan daftar kata baku lebih lengkap",
+        "poin": [
+            "Rumus sekarang jadi Equation Word asli yang bisa diedit, lengkap dengan subskrip, pecahan, akar, "
+            "sigma, dan huruf Yunani. Contoh: `[[RUMUS: Y_{it} = \\alpha + \\beta X_{it} + \\varepsilon_{it}]]`. "
+            "Cara menulisnya ada di bagian Cara menulis isi dan penanda khusus.",
+            "Impor draft sekarang membawa rumus Equation dari Word, subskrip dan superskrip (CO₂, m²), "
+            "huruf miring di dalam tabel, dan teks yang berupa tautan. Sebelumnya bagian ini hilang.",
+            "Subskrip dan superskrip juga bisa ditulis di tengah kalimat: `CO_{2}` dan `m^{2}`.",
+            "Periksa tulisan sekarang mengenali sekitar 170 kata tidak baku tambahan sesuai KBBI, misalnya "
+            "defenisi, hektar, marjinal, sinergitas, meminimalisir, menterapkan, memposisikan, tribulan, "
+            "dan kenapa, lengkap dengan bentuk bakunya.",
+        ],
+    },
+    {
         "versi": "1.12",
         "tanggal": date(2026, 11, 17),
         "judul": "Buku panduan Cara Pakai",

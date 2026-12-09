@@ -38,6 +38,7 @@ RE_LEWATI = [
     re.compile(r'"[^"\n]*"|“[^”\n]*”|‘[^’\n]*’'),            # kutipan langsung
     re.compile(r"(?<!\*)\*(?!\*)[^*\n]+?(?<!\*)\*(?!\*)"),   # *miring* (bukan **tebal**)
     re.compile(r"https?://\S+|\S+@\S+\.\S+"),
+    re.compile(r"[_^]\{[^{}\n]*\}"),                        # _{subskrip} dan ^{superskrip}: CO_{2}, m^{2}
 ]
 
 

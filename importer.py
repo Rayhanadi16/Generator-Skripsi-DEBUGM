@@ -23,7 +23,9 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml.ns import qn
 from docx.table import Table
 from docx.text.paragraph import Paragraph
+from docx.text.run import Run
 
+import rumus
 from generator import STRUKTUR_BAB_BAWAAN, hitung_kata, judul_kapital
 
 YAKIN_TINGGI = 0.85   # hijau
@@ -186,28 +188,85 @@ def cocokkan_bab(teks):
 # ---------------------------------------------------------------------------
 # Ekstraksi blok
 # ---------------------------------------------------------------------------
-def _teks_markup(p):
-    """Teks paragraf; huruf miring dipertahankan sebagai *...*."""
-    hasil, kelompok, miring_now = [], [], None
+WADAH_RUN = {qn("w:hyperlink"), qn("w:ins"), qn("w:smartTag"), qn("w:sdt"), qn("w:sdtContent"),
+             qn("w:fldSimple"), qn("w:customXml")}
+RE_NOMOR_RUMUS = re.compile(r"^\(?\s*\d+(?:[.\-]\d+)*\s*\)?$")
+
+
+def _potongan(el, p, hasil=None):
+    """Isi paragraf berurutan: ("teks", isi, miring, posisi) atau ("rumus", pohon).
+
+    p.runs dari python-docx melewatkan run di dalam hyperlink dan rumus Equation, jadi kita jalan sendiri.
+    posisi: None, "sub", atau "sup".
+    """
+    hasil = [] if hasil is None else hasil
+    for x in el:
+        if x.tag == qn("w:r"):
+            r = Run(x, p)
+            teks = r.text
+            if teks:
+                posisi = "sub" if r.font.subscript else "sup" if r.font.superscript else None
+                hasil.append(("teks", teks, bool(r.italic), posisi))
+        elif x.tag == rumus.M + "oMath":
+            hasil.append(("rumus", rumus.dari_omml(x)))
+        elif x.tag == rumus.M + "oMathPara":
+            for om in x.iter(rumus.M + "oMath"):
+                hasil.append(("rumus", rumus.dari_omml(om)))
+        elif x.tag in WADAH_RUN:
+            _potongan(x, p, hasil)
+    return hasil
+
+
+def _teks_markup(p, potongan=None):
+    """Teks paragraf; huruf miring dipertahankan sebagai *...*, subskrip sebagai _{...}, superskrip ^{...},
+    dan rumus di tengah kalimat ditulis ringkas (lihat rumus.ke_teks_sebaris)."""
+    potongan = _potongan(p._p, p) if potongan is None else potongan
+    hasil, kelompok, kunci_now = [], [], None
     def tutup():
         if not kelompok:
             return
         t = "".join(kelompok)
-        if miring_now and t.strip():
+        miring, posisi = kunci_now
+        if posisi and t.strip():
+            hasil.append(("_" if posisi == "sub" else "^") + "{" + t.strip().replace("{", "(").replace("}", ")") + "}")
+        elif miring and t.strip():
             kiri = len(t) - len(t.lstrip())
             kanan = len(t) - len(t.rstrip())
             hasil.append(t[:kiri] + "*" + t.strip() + "*" + (t[len(t) - kanan:] if kanan else ""))
         else:
             hasil.append(t)
-    for r in p.runs:
-        m = bool(r.italic)
-        if miring_now is None or m != miring_now:
+    for x in potongan:
+        if x[0] == "rumus":
             tutup()
-            kelompok, miring_now = [], m
-        kelompok.append(r.text)
+            kelompok, kunci_now = [], None
+            hasil.append(rumus.ke_teks_sebaris(x[1], miring=True))
+            continue
+        kunci = (x[2], x[3])
+        if kunci_now is None or kunci != kunci_now:
+            tutup()
+            kelompok, kunci_now = [], kunci
+        kelompok.append(x[1])
     tutup()
-    t = "".join(hasil) if p.runs else p.text
-    return re.sub(r"\s+", " ", t).strip()
+    return re.sub(r"\s+", " ", "".join(hasil)).strip()
+
+
+def _teks_polos(potongan):
+    teks = "".join(x[1] if x[0] == "teks" else rumus.ke_teks_sebaris(x[1]) for x in potongan)
+    return teks.strip()
+
+
+def _blok_rumus(potongan):
+    """Paragraf yang isinya hanya rumus Equation (dan nomornya, mis. "(4)") -> teks rumus. Selain itu None."""
+    daftar = [x[1] for x in potongan if x[0] == "rumus" and x[1]]
+    sisa = "".join(x[1] for x in potongan if x[0] == "teks").strip()
+    if not daftar or (sisa and not RE_NOMOR_RUMUS.match(sisa)):
+        return None
+    return "  ".join(rumus.ke_teks(d) for d in daftar)
+
+
+def _teks_sel(c):
+    baris = [_teks_markup(q) for q in c.paragraphs]
+    return re.sub(r"\s+", " ", " ".join(b for b in baris if b)).strip().replace("|", "/")
 
 
 def _ciri(p):
@@ -258,8 +317,14 @@ def ekstrak_blok(data_docx):
                 nama = f"draft_gambar_{n_gbr}.{ext}"
                 gambar[nama] = part.blob
                 blok.append({"jenis": "gambar", "file": nama, "teks": f"[gambar: {nama}]"})
-            if p.text.strip():
-                blok.append({"jenis": "paragraf", "teks": p.text.strip(), "markup": _teks_markup(p), "ciri": _ciri(p)})
+            potongan = _potongan(el, p)
+            teks_rumus = _blok_rumus(potongan)
+            if teks_rumus:
+                blok.append({"jenis": "rumus", "teks": teks_rumus, "markup": f"[[RUMUS: {teks_rumus}]]"})
+                continue
+            teks = _teks_polos(potongan)
+            if teks:
+                blok.append({"jenis": "paragraf", "teks": teks, "markup": _teks_markup(p, potongan), "ciri": _ciri(p)})
         elif el.tag == qn("w:tbl"):
             t = Table(el, doc)
             baris = []
@@ -269,7 +334,7 @@ def ekstrak_blok(data_docx):
                     if c._tc is sebelumnya:      # sel gabungan terbaca berulang
                         continue
                     sebelumnya = c._tc
-                    sel.append(re.sub(r"\s+", " ", c.text).strip().replace("|", "/"))
+                    sel.append(_teks_sel(c))
                 if any(sel):
                     baris.append(sel)
             if baris:
@@ -583,7 +648,7 @@ class Pelacak:
                 else:
                     self._label(b, kunci, yakin, alasan)
                 tebakan_terakhir = b["tujuan"]
-            elif tebakan_terakhir and b["jenis"] in ("paragraf", "tabel", "gambar"):
+            elif tebakan_terakhir and b["jenis"] in ("paragraf", "tabel", "gambar", "rumus"):
                 self._label(b, tebakan_terakhir, 0.4, "tidak ada kata khas; mengikuti paragraf sebelumnya")
             else:
                 self._label(b, "belum", 0, "tidak ditemukan petunjuk")

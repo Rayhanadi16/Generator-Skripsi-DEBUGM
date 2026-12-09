@@ -31,6 +31,7 @@ from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
 import rujukan
+import rumus
 
 # ---------------------------------------------------------------------------
 # ATURAN FORMAT (Bab III Panduan, subbab 3.1)
@@ -200,10 +201,21 @@ def _jaga_baris_tidak_terpotong(baris):
 
 
 def _tulis_inline(paragraf, teks, bold=False, italic=False):
-    """Tulis teks dengan dukungan **tebal** dan *miring*. Rujukan yang tidak ditemukan ditulis merah miring."""
-    pola = re.compile(rf"(\*\*.+?\*\*|\*.+?\*|{rujukan.BUKA}.+?{rujukan.TUTUP})")
+    """Tulis teks dengan dukungan **tebal**, *miring*, _{subskrip}, dan ^{superskrip}.
+    Rujukan yang tidak ditemukan ditulis merah miring."""
+    pola = re.compile(rf"(\*\*.+?\*\*|\*.+?\*|{rujukan.BUKA}.+?{rujukan.TUTUP}|[_^]\{{[^{{}}\n]*\}})")
     for potongan in pola.split(teks):
         if not potongan:
+            continue
+        skrip = rumus.RE_SKRIP_SEBARIS.fullmatch(potongan)
+        if skrip:
+            r = paragraf.add_run(skrip.group(2))
+            if skrip.group(1) == "_":
+                r.font.subscript = True
+            else:
+                r.font.superscript = True
+            r.bold = bold or None
+            r.italic = italic or None
             continue
         if potongan.startswith(rujukan.BUKA):
             r = paragraf.add_run(potongan[1:-1])
@@ -697,14 +709,17 @@ class PembangunTA:
         else:
             self._p(spasi=1.0, sesudah=6)
 
-    def _rumus(self, rumus):
+    def _rumus(self, teks_rumus):
         self.no_rumus += 1
         p = self._p(spasi=self.f["spasi_isi"], align=WD_ALIGN_PARAGRAPH.LEFT, sebelum=6, sesudah=6, indent=0)
         ts = p.paragraph_format.tab_stops
         ts.add_tab_stop(Cm(self.lebar_teks_cm / 2), WD_TAB_ALIGNMENT.CENTER)
         ts.add_tab_stop(Cm(self.lebar_teks_cm), WD_TAB_ALIGNMENT.RIGHT)
         p.add_run("\t")
-        _tulis_inline(p, rumus)
+        try:
+            p._p.append(rumus.ke_omml(teks_rumus))      # Equation Word asli, bisa diedit di Word
+        except ValueError:
+            _tulis_inline(p, teks_rumus)
         p.add_run(f"\t({self.no_rumus})")
 
     def bab(self, no, bab):

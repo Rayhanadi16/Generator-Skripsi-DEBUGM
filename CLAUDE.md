@@ -11,6 +11,7 @@ Aplikasi Streamlit yang menyusun laporan TA menjadi file Word (.docx) sesuai Pan
 | `preview.py` | `kerangka()` untuk ringkasan dan daftar cek, `halaman_html()` untuk tiruan lembar A4. |
 | `importer.py` | Membaca draft .docx mentah dan menebak tujuan tiap paragraf. |
 | `pustaka.py` | Mencari DOI di PDF, mengambil data Crossref, menyusun entri APA 7. |
+| `rumus.py` | Rumus: teks ringkas mirip LaTeX diurai jadi satu pohon, lalu ditulis ke OMML (Word), HTML (preview), atau dibaca balik dari OMML draft. |
 | `susun_isi.py` | Fungsi murni untuk mengolah isi subbab sebagai blok: sisip, pindah, ubah, hapus penanda. |
 | `tampilan.py` | CSS (mode terang dan gelap) dan potongan HTML kecil. |
 | `simpan_browser.py` | Simpan otomatis mode web lewat IndexedDB di browser pengunjung. |
@@ -27,7 +28,7 @@ Streamlit menghapus nilai widget yang tidak dirender dalam satu putaran. Karena 
 
 Di uji AppTest, pindah tahap dengan `ke_tahap(at, "bahan")` dari `tests/conftest.py`.
 
-Isi subbab adalah teks biasa dengan penanda: `### Judul`, `[[GAMBAR: file | Judul | Sumber | lebar_cm]]`, `[[TABEL: Judul | Sumber]] ... [[/TABEL]]`, `[[RUMUS: ...]]`. Penanda diurai di dua tempat yang harus selalu sama: `generator._isi_subbab()` dan `preview.uraikan_isi()`.
+Isi subbab adalah teks biasa dengan penanda: `### Judul`, `[[GAMBAR: file | Judul | Sumber | lebar_cm]]`, `[[TABEL: Judul | Sumber]] ... [[/TABEL]]`, `[[RUMUS: ...]]`. Penanda diurai di dua tempat yang harus selalu sama: `generator._isi_subbab()` dan `preview.uraikan_isi()`. Isi `[[RUMUS: ...]]` diurai `rumus.urai()`; `_{...}` dan `^{...}` di kalimat biasa jadi subskrip dan superskrip di `generator._tulis_inline()`, `preview._inline()`, dan dilewati `periksa_tulisan.kata_diperiksa()`.
 
 ## Aturan
 
