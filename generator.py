@@ -50,6 +50,8 @@ FORMAT_DEB_SV_UGM = {
     "spasi_isi": 1.5,              # naskah utama
     "spasi_rapat": 1.0,            # judul tabel/gambar, daftar-daftar, pustaka, intisari
     "indent_paragraf_cm": 1.25,    # paragraf kedua dst. menjorok 1,25 cm
+    "jarak_paragraf_pt": 0,        # panduan tidak meminta jarak antarparagraf; pergantian ditandai indentasi
+    "huruf_tabel_pt": 12,          # panduan tidak menyebut ukuran huruf tabel; 10 atau 11 untuk tabel lebar
     "lebar_logo_cm": 5.5,
     "tinggi_logo_cm": 5.71,
     "institusi": [
@@ -62,6 +64,8 @@ FORMAT_DEB_SV_UGM = {
 # Margin boleh diubah dari aplikasi (tab "Format halaman") bila prodi/pembimbing meminta penyesuaian.
 SISI_MARGIN = ("atas", "kiri", "kanan", "bawah")
 MARGIN_MIN_CM, MARGIN_MAX_CM = 1.0, 6.0
+# Pengaturan tambahan di tab yang sama: nama kunci di data["format"] -> (batas bawah, batas atas)
+ATURAN_TAMBAHAN = {"jarak_paragraf_pt": (0, 12), "huruf_tabel_pt": (9, 12)}
 
 
 def margin_bawaan(fmt=None):
@@ -79,6 +83,12 @@ def format_dari(data, dasar=None):
         except (TypeError, ValueError):
             continue
         fmt[f"margin_{s}_cm"] = round(min(max(nilai, MARGIN_MIN_CM), MARGIN_MAX_CM), 2)
+    for k, (bawah, atas) in ATURAN_TAMBAHAN.items():
+        try:
+            nilai = float(str(atur.get(k)).replace(",", "."))
+        except (TypeError, ValueError):
+            continue
+        fmt[k] = round(min(max(nilai, bawah), atas), 1)
     return fmt
 
 
@@ -186,6 +196,75 @@ def _tambah_field(paragraf, instruksi, teks_sementara=""):
     fld("end")
 
 
+def _teks_tampak(teks):
+    """Teks sel tanpa penanda gaya, untuk memperkirakan lebarnya."""
+    return re.sub(r"\*\*|\*|[_^]\{|\}", "", teks or "")
+
+
+def _lebar_em(teks):
+    """Perkiraan lebar teks Times New Roman dalam em: huruf kapital lebar, tanda baca dan i, l, t sempit."""
+    return sum(0.7 if c.isupper() else 0.3 if c in " .,;:()[]/'!ijlft" else 0.5 for c in teks)
+
+
+def lebar_kolom_tabel(sel, lebar_cm, ukuran_pt=12):
+    """Lebar tiap kolom (cm) yang jumlahnya tepat lebar_cm. Mula-mula setiap kolom selebar kata
+    terpanjangnya. Bila belum muat, kolom dipersempit selangkah demi selangkah dengan mengorbankan
+    kata panjang yang paling jarang (kata sekali muncul dipenggal duluan, kata yang sering muncul
+    dipertahankan). Sisa lebar dibagi menurut panjang isi kolom. Dipakai generator dan preview."""
+    n = max([len(r) for r in sel] or [1])
+    cm_em = ukuran_pt * 2.54 / 72
+    jeda = 0.4                                  # ruang kiri-kanan di dalam sel
+    kata, ideal = [], []
+    for c in range(n):
+        isi = [_teks_tampak(r[c]) if c < len(r) else "" for r in sel]
+        tebal = [1.1 if ri == 0 else 1.0 for ri in range(len(isi))]   # judul kolom tebal, sedikit lebih lebar
+        kata.append(sorted((_lebar_em(k) * f * cm_em + jeda for t, f in zip(isi, tebal)
+                            for k in re.split(r"[\s\-\u2013\u2014]+", t) if k), reverse=True) or [jeda])
+        ideal.append(max(_lebar_em(t) * f * cm_em + jeda for t, f in zip(isi, tebal)))
+    lebar = [k[0] for k in kata]
+    while sum(lebar) > lebar_cm:
+        pilihan = []
+        for c, k in enumerate(kata):
+            lebih_kecil = [x for x in k if x < lebar[c] - 1e-9]
+            if lebih_kecil:
+                baru = lebih_kecil[0]
+                terpenggal = sum(1 for x in k if x > baru + 1e-9)
+                pilihan.append((terpenggal / (lebar[c] - baru), c, baru))
+        if not pilihan:
+            break
+        _, c, baru = min(pilihan)
+        lebar[c] = baru
+    if sum(lebar) >= lebar_cm:
+        lebar = [x * lebar_cm / sum(lebar) for x in lebar]
+    else:
+        tambah = [max(i - m, 0) for i, m in zip(ideal, lebar)]
+        sisa = lebar_cm - sum(lebar)
+        if sum(tambah) > sisa:
+            lebar = [m + sisa * t / sum(tambah) for m, t in zip(lebar, tambah)]
+        else:   # semua isi muat sebaris: bagi sisa menurut lebar idealnya
+            lebar = [x * lebar_cm / sum(ideal) for x in ideal]
+    return [round(x, 2) for x in lebar]
+
+
+def _kunci_lebar_tabel(tabel, lebar_cm):
+    """Tabel berlebar tetap: Word tidak boleh melebarkannya melewati margin."""
+    tblpr = tabel._tbl.tblPr
+    lay = OxmlElement("w:tblLayout")
+    lay.set(qn("w:type"), "fixed")
+    tblpr.append(lay)
+    tblw = tblpr.find(qn("w:tblW"))
+    if tblw is None:
+        tblw = OxmlElement("w:tblW")
+        tblpr.append(tblw)
+    tblw.set(qn("w:type"), "dxa")
+    tblw.set(qn("w:w"), str(int(round(sum(lebar_cm) * 567))))
+    tabel.autofit = False
+    for c, lebar in enumerate(lebar_cm):
+        tabel.columns[c].width = Cm(lebar)
+        for cell in tabel.columns[c].cells:
+            cell.width = Cm(lebar)
+
+
 def _ulang_header_tabel(baris):
     trpr = baris._tr.get_or_add_trPr()
     el = OxmlElement("w:tblHeader")
@@ -245,7 +324,7 @@ class PembangunTA:
         self.data = data
         self.gambar = gambar or {}
         self.logo = logo
-        self.f = fmt
+        self.f = {**FORMAT_DEB_SV_UGM, **fmt}   # fmt lama tanpa kunci baru tetap jalan
         self.peringatan = []
         self.doc = Document()
         self.lebar_teks_cm = fmt["kertas_lebar_cm"] - fmt["margin_kiri_cm"] - fmt["margin_kanan_cm"]
@@ -317,7 +396,8 @@ class PembangunTA:
         s.paragraph_format.space_after = Pt(12)
         s = gaya_baru("Judul Lampiran", WD_ALIGN_PARAGRAPH.LEFT, bold=True, keep_next=True)
         s.paragraph_format.space_after = Pt(12)
-        gaya_baru("Isi Tabel", WD_ALIGN_PARAGRAPH.LEFT)
+        s = gaya_baru("Isi Tabel", WD_ALIGN_PARAGRAPH.LEFT)
+        s.font.size = Pt(f["huruf_tabel_pt"])
         s = gaya_baru("Daftar Pustaka", WD_ALIGN_PARAGRAPH.LEFT)
         s.paragraph_format.left_indent = Cm(1.27)
         s.paragraph_format.first_line_indent = Cm(-1.27)
@@ -402,7 +482,7 @@ class PembangunTA:
         """Paragraf-paragraf biasa (kata pengantar, intisari): paragraf pertama rata kiri, berikutnya menjorok."""
         pertama = True
         for baris in [b.strip() for b in (teks or "").splitlines() if b.strip()]:
-            self._p(baris, spasi=spasi, italic=italic,
+            self._p(baris, spasi=spasi, italic=italic, sesudah=self.f["jarak_paragraf_pt"] or None,
                     indent=0 if pertama else self.f["indent_paragraf_cm"])
             pertama = False
 
@@ -633,7 +713,8 @@ class PembangunTA:
                     _tulis_inline(p, m.group(2))
                     break
             else:
-                self._p(b, indent=0 if pertama_setelah_judul else self.f["indent_paragraf_cm"])
+                self._p(b, indent=0 if pertama_setelah_judul else self.f["indent_paragraf_cm"],
+                        sesudah=self.f["jarak_paragraf_pt"] or None)
                 pertama_setelah_judul = False
 
     def _gambar(self, argumen, no_bab, penghitung):
@@ -689,6 +770,7 @@ class PembangunTA:
         t = self.doc.add_table(rows=len(sel), cols=n_kolom)
         t.style = "Table Grid"
         t.alignment = WD_TABLE_ALIGNMENT.CENTER
+        _kunci_lebar_tabel(t, lebar_kolom_tabel(sel, self.lebar_teks_cm, self.f["huruf_tabel_pt"]))
         for ri, r in enumerate(sel):
             row = t.rows[ri]
             _jaga_baris_tidak_terpotong(row)

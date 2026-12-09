@@ -37,6 +37,7 @@ def test_isian_tahap_1_sampai_ke_dokumen(aplikasi):
 def test_pindah_bolak_balik_tidak_menghilangkan_isian(aplikasi):
     at = tombol(aplikasi, "Isi dengan data contoh").click().run()
     at.session_state["mg_atas"] = 3.5
+    at.session_state["mg_huruf_tabel_pt"] = 10.0
     at.run()
     sebelum = {k: at.session_state[k] for k in ("id_judul_id", "bab0_s0_isi", "bab3_s1_isi", "lamp0_judul",
                                                 "lamp1_isi", "daftar_pustaka", "intisari", "pg_ketua_nama")}
@@ -46,6 +47,7 @@ def test_pindah_bolak_balik_tidak_menghilangkan_isian(aplikasi):
         assert not at.exception
     assert {k: at.session_state[k] for k in sebelum} == sebelum
     assert at.session_state["mg_atas"] == 3.5
+    assert at.session_state["mg_huruf_tabel_pt"] == 10.0
     assert at.session_state["jml_bab"] == 5 and at.session_state["jml_lampiran"] == 2
     assert next(x for x in at.text_input if x.label == "Judul TA (Bahasa Indonesia)").value == sebelum["id_judul_id"]
 

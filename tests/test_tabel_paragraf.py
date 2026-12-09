@@ -1,0 +1,126 @@
+"""Lebar kolom tabel otomatis, ukuran huruf tabel, dan jarak antarparagraf."""
+import io
+
+import docx
+from docx.oxml.ns import qn
+from docx.shared import Pt
+
+import generator
+import preview
+from generator import FORMAT_DEB_SV_UGM, format_dari, lebar_kolom_tabel
+
+TABEL_LEBAR = [
+    ["Penulis (tahun)", "Wilayah dan data", "Metode", "Variabel utama", "Temuan utama", "Catatan"],
+    ["Penulis A (2020)", "Provinsi contoh; 2010–2020", "Regresi panel", "Pertumbuhan pengolahan",
+     "Pengaruh positif signifikan", "Data provinsi"],
+    ["Penulis B (2021)", "Kabupaten contoh", "Efek tetap", "Pertumbuhan pengolahan",
+     "Pertumbuhan berpengaruh", "Kataterpanjangsekalidisini"],
+    ["Penulis C (2022)", "Kota contoh", "Regresi panel", "Pertumbuhan perdagangan",
+     "Pertumbuhan berpengaruh", "Data kota"],
+]
+
+
+def _data(isi, fmt=None):
+    data = {"identitas": {}, "pengesahan": {}, "bab": [{"judul": "Uji", "subbab": [{"judul": "Isi", "isi": isi}]}]}
+    if fmt is not None:
+        data["format"] = fmt
+    return data
+
+
+def _dokumen(data):
+    hasil = generator.buat_dokumen(data, {}, None)
+    return docx.Document(io.BytesIO(hasil[0] if isinstance(hasil, tuple) else hasil))
+
+
+def _isi_tabel(sel):
+    return "[[TABEL: Contoh]]\n" + "\n".join(" | ".join(r) for r in sel) + "\n[[/TABEL]]"
+
+
+def test_lebar_kolom_selalu_pas_bidang_teks():
+    for sel in (TABEL_LEBAR, [["No", "Nama"], ["1", "Budi"]], [["Satu kolom saja"]]):
+        for ukuran in (9, 10, 12):
+            lebar = lebar_kolom_tabel(sel, 14.0, ukuran)
+            assert len(lebar) == max(len(r) for r in sel)
+            assert abs(sum(lebar) - 14.0) < 0.05
+            assert min(lebar) > 0
+
+
+def test_kolom_isi_panjang_lebih_lebar():
+    sel = [["No", "Keterangan"], ["1", "Kalimat keterangan yang cukup panjang untuk satu sel tabel ini"]]
+    no, ket = lebar_kolom_tabel(sel, 14.0)
+    assert ket > 3 * no
+
+
+def test_kata_jarang_dikorbankan_lebih_dulu():
+    """Kata panjang yang muncul sekali boleh dipenggal; kata yang sering muncul jangan."""
+    lebar = lebar_kolom_tabel(TABEL_LEBAR, 14.0, 10)
+    cm_em = 10 * 2.54 / 72
+    perlu = generator._lebar_em("Pertumbuhan") * cm_em + 0.4
+    assert lebar[3] >= perlu and lebar[4] >= perlu
+    assert lebar[5] < generator._lebar_em("Kataterpanjangsekalidisini") * cm_em + 0.4
+
+
+def test_tabel_word_berlebar_tetap_dan_tidak_lewat_margin():
+    dok = _dokumen(_data(_isi_tabel(TABEL_LEBAR)))
+    t = dok.tables[-1]
+    tblpr = t._tbl.tblPr
+    assert tblpr.find(qn("w:tblLayout")).get(qn("w:type")) == "fixed"
+    tblw = tblpr.find(qn("w:tblW"))
+    assert tblw.get(qn("w:type")) == "dxa"
+    lebar_teks = 21.0 - 4.0 - 3.0
+    assert abs(int(tblw.get(qn("w:w"))) / 567 - lebar_teks) < 0.05
+    lebar_sel = [c.width.cm for c in t.rows[1].cells]
+    assert abs(sum(lebar_sel) - lebar_teks) < 0.05
+    assert len(set(round(x, 1) for x in lebar_sel)) > 1      # tidak lagi dibagi rata
+
+
+def test_ukuran_huruf_tabel_ikut_pengaturan():
+    assert _dokumen(_data(_isi_tabel(TABEL_LEBAR))).styles["Isi Tabel"].font.size == Pt(12)
+    dok = _dokumen(_data(_isi_tabel(TABEL_LEBAR), {"huruf_tabel_pt": 10}))
+    assert dok.styles["Isi Tabel"].font.size == Pt(10)
+    assert dok.styles["Normal"].font.size == Pt(12)          # naskah tetap 12
+
+
+def test_jarak_antarparagraf_bawaan_nol_dan_bisa_diatur():
+    isi = "Paragraf pertama.\nParagraf kedua."
+    for fmt, harap in ((None, None), ({"jarak_paragraf_pt": 6}, Pt(6))):
+        dok = _dokumen(_data(isi, fmt))
+        p = [x for x in dok.paragraphs if x.text.startswith("Paragraf ")]
+        assert len(p) == 2
+        assert all(x.paragraph_format.space_after == harap for x in p)
+    assert dok.styles["Normal"].paragraph_format.space_after == Pt(0)
+
+
+def test_format_dari_membatasi_dan_menerima_file_lama():
+    assert format_dari({})["jarak_paragraf_pt"] == 0 and format_dari({})["huruf_tabel_pt"] == 12
+    fmt = format_dari({"format": {"jarak_paragraf_pt": "40", "huruf_tabel_pt": 4}})
+    assert fmt["jarak_paragraf_pt"] == 12 and fmt["huruf_tabel_pt"] == 9
+    fmt = format_dari({"format": {"margin_atas_cm": 3, "huruf_tabel_pt": "10,5"}})
+    assert fmt["margin_atas_cm"] == 3 and fmt["huruf_tabel_pt"] == 10.5
+    # fmt buatan sendiri tanpa kunci baru tetap jalan
+    lama = {k: v for k, v in FORMAT_DEB_SV_UGM.items() if k not in generator.ATURAN_TAMBAHAN}
+    generator.buat_dokumen(_data(_isi_tabel(TABEL_LEBAR)), {}, None, fmt=lama)
+    preview.halaman_html(_data(_isi_tabel(TABEL_LEBAR)), {}, None, fmt=lama)
+
+
+def test_preview_tabel_dan_rumus_tidak_meluber():
+    isi = _isi_tabel(TABEL_LEBAR) + "\n[[RUMUS: y = \\frac{a - b}{c}]]"
+    h = preview.halaman_html(_data(isi, {"jarak_paragraf_pt": 6, "huruf_tabel_pt": 10}), {}, None)
+    assert "<colgroup>" in h and "table-layout:fixed" in h and "overflow-wrap:anywhere" in h
+    assert "font-size:10pt" in h and ".p { margin-bottom:6pt; }" in h.replace("6.0pt", "6pt")
+    assert ".fr > span { white-space:nowrap;" in h
+
+
+def test_pengaturan_di_tab_format(aplikasi):
+    from conftest import ke_tahap
+    at = ke_tahap(aplikasi, "periksa")
+    assert not at.exception
+    huruf = next(x for x in at.number_input if x.label == "Ukuran huruf tabel (pt)")
+    jarak = next(x for x in at.number_input if x.label == "Jarak antarparagraf (pt)")
+    assert huruf.value == 12 and jarak.value == 0
+    assert not any(b.label == "Kembalikan ke bawaan panduan" for b in at.button)
+    huruf.set_value(10.0).run()
+    assert not at.exception
+    tombol = next(b for b in at.button if b.label == "Kembalikan ke bawaan panduan")
+    tombol.click().run()
+    assert at.session_state["mg_huruf_tabel_pt"] == 12

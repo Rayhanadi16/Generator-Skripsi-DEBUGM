@@ -17,6 +17,7 @@ import rumus
 import sitasi
 from generator import (FORMAT_DEB_SV_UGM, RE_GAMBAR, RE_LIST1, RE_LIST2, RE_LIST3, RE_RUMUS, RE_TABEL_BUKA,
                        RE_TABEL_TUTUP, ROMAWI, format_dari, hitung_kata, jarak_footer_cm, judul_kapital,
+                       lebar_kolom_tabel,
                        urutkan_kata_kunci)
 
 
@@ -174,7 +175,7 @@ class PreviewHTML:
         self.pg = data.get("pengesahan", {})
         self.gambar = gambar or {}
         self.logo = logo
-        self.f = fmt
+        self.f = {**FORMAT_DEB_SV_UGM, **fmt}
         self.lebar = fmt["kertas_lebar_cm"] - fmt["margin_kiri_cm"] - fmt["margin_kanan_cm"]
         self.halaman = []
         self.daftar_tabel, self.daftar_gambar = [], []
@@ -320,7 +321,9 @@ class PreviewHTML:
                     judul, sumber, sel, tertutup = el[1], el[2], el[3], el[4]
                     self.daftar_tabel.append(f"Tabel {no}.{n_tabel}. {judul}")
                     n_kol = max([len(r) for r in sel] or [1])
-                    rows = ""
+                    rows = "".join(f'<col style="width:{w}cm">' for w in
+                                   lebar_kolom_tabel(sel or [[""]], self.lebar, self.f["huruf_tabel_pt"]))
+                    rows = f"<colgroup>{rows}</colgroup>"
                     for ri, r in enumerate(sel or [["(tabel kosong)"]]):
                         tag = "th" if ri == 0 else "td"
                         rows += "<tr>" + "".join(f"<{tag}>{_inline(r[c] if c < len(r) else '')}</{tag}>" for c in range(n_kol)) + "</tr>"
@@ -472,23 +475,26 @@ class PreviewHTML:
         .foot {{ position:absolute; bottom:{jarak_footer_cm(f)}cm; left:0; right:0; text-align:center; font-size:12pt; }}
         .foot.g, .foot.r {{ color:#8A90A2; font-size:10pt; font-family:"Avenir Next","Segoe UI",system-ui,sans-serif; }}
         .foot.r {{ text-align:right; right:{f['margin_kanan_cm']}cm; }}
-        p {{ margin:0; }}
+        p {{ margin:0; }} .p {{ margin-bottom:{f['jarak_paragraf_pt']}pt; }}
         h1 {{ font-size:12pt; text-align:center; font-weight:bold; text-transform:uppercase; margin:0 0 24pt; }}
         h2 {{ font-size:12pt; font-weight:bold; text-align:left; margin:12pt 0 0; }}
         h3 {{ font-size:12pt; font-weight:bold; text-align:left; margin:6pt 0 0; }}
         .c {{ text-align:center; }} .b {{ font-weight:bold; }} .i {{ font-style:italic; }}
         .rapat {{ line-height:1; margin-bottom:0; }}
         .li {{ text-indent:-0.63cm; }} .li .mk {{ display:inline-block; width:0.63cm; text-indent:0; }}
-        .eq {{ display:flex; justify-content:space-between; margin:6pt 0; }} .eq span:first-child {{ width:1cm; }}
-        .fr {{ display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; margin:0 2px; }}
-        .fr > span + span {{ border-top:1px solid #000; }}
+        .eq {{ display:flex; justify-content:space-between; align-items:center; margin:6pt 0; text-align:center; }}
+        .eq > span:first-child, .eq > span:last-child {{ flex:0 0 1cm; }} .eq > span:last-child {{ text-align:right; }}
+        .eq > span:nth-child(2) {{ flex:1 1 auto; white-space:nowrap; }}
+        .fr {{ display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; margin:0 2px; line-height:1.25; }}
+        .fr > span {{ white-space:nowrap; padding:0 2px; }} .fr > span + span {{ border-top:1px solid #000; }}
         .ss, .nr {{ display:inline-flex; flex-direction:column; vertical-align:middle; font-size:0.75em; line-height:1; text-align:center; }}
         .nr .sb {{ font-size:1.8em; }} .akar {{ border-top:1px solid #000; }}
         .cap {{ text-align:center; font-weight:bold; line-height:1; margin:12pt 0 6pt; }}
         .src {{ line-height:1; margin:3pt 0 12pt; text-align:left; }} .src.c {{ text-align:center; }}
         .fig {{ text-align:center; margin-top:12pt; line-height:1; }}
-        table.grid {{ border-collapse:collapse; margin:0 auto; width:100%; line-height:1; text-align:left; }}
-        table.grid th, table.grid td {{ border:1px solid #000; padding:1px 4px; }} table.grid th {{ text-align:center; }}
+        table.grid {{ border-collapse:collapse; margin:0 auto; width:100%; table-layout:fixed; line-height:1; text-align:left;
+                      font-size:{f['huruf_tabel_pt']}pt; }}
+        table.grid th, table.grid td {{ border:1px solid #000; padding:1px 0.2cm; vertical-align:top; overflow-wrap:anywhere; }} table.grid th {{ text-align:center; }}
         table.plain td {{ padding:0; vertical-align:top; }}
         .ttd {{ margin:0 auto; }}
         .toc {{ display:flex; line-height:1; margin-bottom:4pt; text-align:left; }}

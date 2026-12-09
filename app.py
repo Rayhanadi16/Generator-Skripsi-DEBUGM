@@ -10,7 +10,7 @@ from datetime import date
 
 import streamlit as st
 
-from generator import (FORMAT_DEB_SV_UGM, ROMAWI, MARGIN_MAX_CM, MARGIN_MIN_CM, SISI_MARGIN, STRUKTUR_BAB_BAWAAN, buat_dokumen,
+from generator import (ATURAN_TAMBAHAN, FORMAT_DEB_SV_UGM, ROMAWI, MARGIN_MAX_CM, MARGIN_MIN_CM, SISI_MARGIN, STRUKTUR_BAB_BAWAAN, buat_dokumen,
                        format_dari, hitung_kata, jarak_footer_cm, judul_kapital, margin_bawaan, urutkan_kata_kunci)
 from importer import daftar_tujuan, lacak_draft, susun_data, warna
 from preview import halaman_html, kerangka
@@ -75,6 +75,7 @@ def isi_default():
     ss["jml_lampiran"] = 0
     ss["abaikan_kata"] = []
     atur_margin(margin_bawaan())
+    atur_tambahan(FORMAT_DEB_SV_UGM)
     isi_ref(pst.KOSONG)
     ss["rf_doi"] = ""
     ss["_siap"] = True
@@ -83,6 +84,22 @@ def isi_default():
 def atur_margin(nilai):
     for s in SISI_MARGIN:
         ss[f"mg_{s}"] = float(nilai[s])
+
+
+def atur_tambahan(fmt):
+    """Jarak antarparagraf dan ukuran huruf tabel (kunci mg_*, jadi ikut dijaga jaga_isian())."""
+    for k in ATURAN_TAMBAHAN:
+        ss[f"mg_{k}"] = float(fmt.get(k, FORMAT_DEB_SV_UGM[k]))
+
+
+def tambahan_beda():
+    return any(abs(float(ss.get(f"mg_{k}", FORMAT_DEB_SV_UGM[k])) - FORMAT_DEB_SV_UGM[k]) > 1e-9
+               for k in ATURAN_TAMBAHAN)
+
+
+def cb_tambahan_panduan():
+    atur_tambahan(FORMAT_DEB_SV_UGM)
+    ss["_pesan"] = ("success", "Jarak paragraf dan huruf tabel dikembalikan ke bawaan panduan.")
 
 
 def margin_sekarang():
@@ -180,6 +197,7 @@ def kumpulkan_data():
         "lampiran": [],
     }
     data["format"] = {f"margin_{s}_cm": v for s, v in margin_sekarang().items()}
+    data["format"].update({k: float(ss.get(f"mg_{k}", FORMAT_DEB_SV_UGM[k])) for k in ATURAN_TAMBAHAN})
     data["abaikan_kata"] = list(ss.get("abaikan_kata", []))
     for k in FIELD_TEKS:
         data[k] = ss.get(k, "")
@@ -206,6 +224,7 @@ def muat_data(data):
         ss[k] = data.get(k, "") or ""
     fmt = format_dari(data)   # file progres lama tanpa "format" -> margin panduan
     atur_margin({s: fmt[f"margin_{s}_cm"] for s in SISI_MARGIN})
+    atur_tambahan(fmt)
     babs = data.get("bab", [])
     ss["jml_bab"] = len(babs)
     for i, b in enumerate(babs):
@@ -1565,9 +1584,21 @@ def tampil_format():
             st.button("Kembalikan ke margin panduan", on_click=cb_margin_panduan)
         else:
             st.markdown('<div class="sesuai-panduan">Sesuai panduan.</div>', unsafe_allow_html=True)
+        st.subheader("Paragraf dan tabel")
+        c1, c2 = st.columns(2)
+        c1.number_input("Jarak antarparagraf (pt)", key="mg_jarak_paragraf_pt", min_value=0.0, max_value=12.0,
+                        step=1.0, format="%.0f")
+        c2.number_input("Ukuran huruf tabel (pt)", key="mg_huruf_tabel_pt", min_value=9.0, max_value=12.0,
+                        step=1.0, format="%.0f")
+        st.caption("Panduan tidak meminta jarak antarparagraf. Pergantian paragraf ditandai indentasi 1,25 cm, "
+                   "jadi bawaannya 0 pt. Isi 6 pt bila pembimbing ingin paragraf lebih renggang. Untuk tabel yang "
+                   "kolomnya banyak, huruf 10 atau 11 pt membuat kata panjang tidak terpenggal.")
+        if tambahan_beda():
+            st.button("Kembalikan ke bawaan panduan", on_click=cb_tambahan_panduan)
         st.subheader("Yang tidak berubah")
-        st.caption("Kertas A4, Times New Roman 12, spasi 1,5, paragraf menjorok 1,25 cm, dan penomoran halaman "
-                   "tetap mengikuti panduan. Lebar tabel, gambar, dan titik-titik daftar isi menyesuaikan bidang teks.")
+        st.caption("Kertas A4, Times New Roman 12 untuk naskah, spasi 1,5, paragraf menjorok 1,25 cm, dan penomoran "
+                   "halaman tetap mengikuti panduan. Lebar gambar dan titik-titik daftar isi menyesuaikan bidang teks. "
+                   "Lebar kolom tabel diatur otomatis menurut isinya, dan tabel tidak pernah melewati margin.")
     with kol_diagram:
         fmt_kini = format_dari({"format": {f"margin_{s}_cm": v for s, v in margin.items()}})
         st.markdown(tp.diagram_margin(margin, MARGIN_PANDUAN, fmt_kini["kertas_lebar_cm"], fmt_kini["kertas_tinggi_cm"],

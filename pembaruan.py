@@ -25,6 +25,12 @@ PEMBARUAN = [
             "Periksa tulisan sekarang mengenali sekitar 170 kata tidak baku tambahan sesuai KBBI, misalnya "
             "defenisi, hektar, marjinal, sinergitas, meminimalisir, menterapkan, memposisikan, tribulan, "
             "dan kenapa, lengkap dengan bentuk bakunya.",
+            "Tabel tidak lagi melewati margin, baik di preview maupun di file Word. Lebar kolom diatur "
+            "otomatis menurut isinya, jadi kolom berisi kalimat panjang dapat ruang lebih dan kata yang "
+            "sering muncul tidak terpenggal.",
+            "Di Format halaman ada dua pengaturan baru: jarak antarparagraf (bawaannya 0 pt, sesuai panduan) "
+            "dan ukuran huruf tabel (9 sampai 12 pt) untuk tabel yang kolomnya banyak.",
+            "Pecahan di preview tidak lagi terpotong menjadi beberapa baris.",
         ],
     },
     {
