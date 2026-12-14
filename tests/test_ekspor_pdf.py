@@ -33,7 +33,7 @@ def test_pdf_dari_data_contoh(data_contoh, gambar_contoh):
     assert 12 <= len(halaman) <= 40
     daftar_isi = next(h for h in halaman if "DAFTAR ISI" in h)
     assert "PENDAHULUAN" in daftar_isi and "TINJAUAN PUSTAKA" in daftar_isi     # terisi, bukan teks penanda field
-    assert "Update Field" not in daftar_isi
+    assert "belum terisi" not in daftar_isi
 
 
 @perlu_libreoffice

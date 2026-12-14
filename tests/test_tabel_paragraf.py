@@ -149,8 +149,19 @@ def test_urutan_elemen_sesuai_skema_word():
             anak = [c.tag.replace(w, "") for c in el if c.tag.startswith(w)]
             assert all(a in urutan for a in anak), (induk, anak)
             assert [urutan.index(a) for a in anak] == sorted(urutan.index(a) for a in anak), (induk, anak)
-    settings = [c.tag.replace(w, "") for c in dok.settings.element]
-    assert settings.index("updateFields") < settings.index("compat")
+
+
+def test_word_tidak_memperbarui_daftar_saat_dibuka():
+    """updateFields membuat Word mengisi daftar sebelum halaman dihitung, jadi semua nomornya 1."""
+    import json
+    from pathlib import Path
+    from generator import PETUNJUK_DAFTAR
+    data = json.loads((Path(__file__).parent.parent / "contoh_data.json").read_text())
+    dok = _dokumen(data)
+    w = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+    assert dok.settings.element.find(w + "updateFields") is None
+    assert not [el for el in dok.element.body.iter(w + "fldChar") if el.get(w + "dirty")]
+    assert any(PETUNJUK_DAFTAR in p.text for p in dok.paragraphs)
 
 
 def test_field_daftar_tabel_tanpa_pemisah_wilayah():

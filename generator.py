@@ -179,8 +179,8 @@ def _tambah_field(paragraf, instruksi, teks_sementara=""):
         r = paragraf.add_run()
         el = OxmlElement("w:fldChar")
         el.set(qn("w:fldCharType"), jenis)
-        if jenis == "begin":
-            el.set(qn("w:dirty"), "true")
+        # Tanpa w:dirty: tanda itu membuat Word mengisi daftar saat file dibuka, sebelum halaman
+        # selesai dihitung, sehingga semua nomor halaman di daftar menjadi 1.
         r._r.append(el)
         return r
 
@@ -244,6 +244,11 @@ def lebar_kolom_tabel(sel, lebar_cm, ukuran_pt=12):
         else:   # semua isi muat sebaris: bagi sisa menurut lebar idealnya
             lebar = [x * lebar_cm / sum(ideal) for x in ideal]
     return [round(x, 2) for x in lebar]
+
+
+# Teks sementara di daftar isi/tabel/gambar/lampiran sampai pengguna memperbarui field di Word.
+PETUNJUK_DAFTAR = ("Daftar belum terisi. Tunggu file selesai dimuat, lalu tekan Ctrl + A dan F9 "
+                   "(di Mac: Cmd + A dan Fn + F9).")
 
 
 def _sisipkan_sebelum(induk, el, penerus):
@@ -897,7 +902,7 @@ class PembangunTA:
             fn()
         self._ganti_halaman()
         self._halaman_daftar("DAFTAR ISI", 'TOC \\o "1-3" \\h \\z \\u',
-                             "Klik kanan di sini lalu pilih Update Field untuk menampilkan daftar isi.")
+                             PETUNJUK_DAFTAR)
         # Daftar tabel/gambar/lampiran memakai \t "Nama Gaya" TANPA ",1". Word membaca pemisah di dalam
         # \t mengikuti pengaturan wilayah komputer (koma atau titik koma); "Judul Tabel,1" di komputer
         # berwilayah Indonesia dibaca sebagai nama gaya "Judul Tabel,1" sehingga daftarnya kosong.
@@ -905,15 +910,15 @@ class PembangunTA:
         if ada_tabel:
             self._ganti_halaman()
             self._halaman_daftar("DAFTAR TABEL", 'TOC \\h \\z \\t "Judul Tabel"',
-                                 "Klik kanan di sini lalu pilih Update Field.")
+                                 PETUNJUK_DAFTAR)
         if ada_gambar:
             self._ganti_halaman()
             self._halaman_daftar("DAFTAR GAMBAR", 'TOC \\h \\z \\t "Judul Gambar"',
-                                 "Klik kanan di sini lalu pilih Update Field.")
+                                 PETUNJUK_DAFTAR)
         if ada_lampiran:
             self._ganti_halaman()
             self._halaman_daftar("DAFTAR LAMPIRAN", 'TOC \\h \\z \\t "Judul Lampiran"',
-                                 "Klik kanan di sini lalu pilih Update Field.")
+                                 PETUNJUK_DAFTAR)
         if (self.data.get("istilah") or "").strip():
             self._ganti_halaman()
             self.daftar_istilah()
@@ -935,15 +940,9 @@ class PembangunTA:
         self.daftar_pustaka()
         self.lampiran()
 
-        # Minta Word memperbarui daftar isi otomatis saat file dibuka
-        upd = OxmlElement("w:updateFields")
-        upd.set(qn("w:val"), "true")
-        _sisipkan_sebelum(self.doc.settings.element, upd,
-                          ("hdrShapeDefaults", "footnotePr", "endnotePr", "compat", "docVars", "rsids",
-                           "{m}mathPr", "attachedSchema", "themeFontLang", "clrSchemeMapping",
-                           "doNotIncludeSubdocsInStats", "doNotAutoCompressPictures", "forceUpgrade", "captions",
-                           "readModeInkLockDown", "smartTagType", "schemaLibrary", "shapeDefaults",
-                           "doNotEmbedSmartTags", "decimalSymbol", "listSeparator"))
+        # Sengaja TIDAK memasang w:updateFields. Dengan itu Word bertanya "update fields?" saat file
+        # dibuka, dan bila dijawab Yes, Word memperbarui daftar sebelum selesai menghitung halaman,
+        # sehingga semua nomor halaman di daftar menjadi 1. Daftar diisi pengguna setelah file termuat.
 
         props = self.doc.core_properties
         props.title = self.data["identitas"].get("judul_id") or "Tugas Akhir"

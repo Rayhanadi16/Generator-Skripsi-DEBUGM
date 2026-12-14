@@ -45,6 +45,12 @@ def test_versi_1_12_tercatat():
 
 
 def test_versi_1_13_tercatat():
-    assert pb.VERSI == "1.13"
-    poin = " ".join(pb.PEMBARUAN[0]["poin"])
+    entri = next(e for e in pb.PEMBARUAN if e["versi"] == "1.13")
+    poin = " ".join(entri["poin"])
     assert "kata tidak baku" in poin and "Equation Word" in poin
+
+
+def test_versi_1_14_tercatat():
+    assert pb.VERSI == "1.14"
+    poin = " ".join(pb.PEMBARUAN[0]["poin"])
+    assert "daftar gambar" in poin and "Cmd + A" in poin

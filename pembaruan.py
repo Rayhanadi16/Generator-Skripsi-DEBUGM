@@ -12,6 +12,19 @@ BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustu
 
 PEMBARUAN = [
     {
+        "versi": "1.14",
+        "tanggal": date(2026, 12, 14),
+        "judul": "Perbaikan daftar tabel, gambar, dan lampiran di Word",
+        "poin": [
+            "Daftar tabel, daftar gambar, dan daftar lampiran sekarang terisi di Word yang memakai "
+            "pengaturan wilayah Indonesia. Sebelumnya daftar ini kosong.",
+            "Nomor halaman di semua daftar tidak lagi berubah jadi 1. Word tidak lagi bertanya soal update "
+            "fields saat file dibuka; setelah file selesai dimuat, tekan Ctrl + A lalu F9 "
+            "(di Mac: Cmd + A lalu Fn + F9) untuk mengisi semua daftar.",
+            "File Word sekarang tersusun sesuai aturan format Word, jadi lebih aman dibuka di Word versi lain.",
+        ],
+    },
+    {
         "versi": "1.13",
         "tanggal": date(2026, 12, 9),
         "judul": "Rumus Word asli dan daftar kata baku lebih lengkap",

@@ -1757,8 +1757,9 @@ def tampil_buat_file():
                                    mime="application/pdf")
     st.subheader("Setelah file dibuka di Word")
     st.markdown("""
-1. Klik **Yes** saat Word bertanya mau memperbarui *fields*, atau tekan **Ctrl + A** lalu **F9** (di Mac: **Cmd + A** lalu **Fn + F9**).
-2. Daftar isi, daftar tabel, daftar gambar, dan daftar lampiran terisi lengkap dengan nomor halaman.
+1. Tunggu sampai file selesai dimuat (jumlah halaman di pojok kiri bawah berhenti berubah).
+2. Tekan **Ctrl + A** lalu **F9** (di Mac: **Cmd + A** lalu **Fn + F9**). Bila Word bertanya, pilih **Update entire table**.
+3. Daftar isi, daftar tabel, daftar gambar, dan daftar lampiran terisi lengkap dengan nomor halaman.
 """)
 
 

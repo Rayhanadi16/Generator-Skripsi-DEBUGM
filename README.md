@@ -114,8 +114,8 @@ Menu di bagian atas dibagi menjadi empat tahap. Di bawahnya hanya tampil tab mil
 3. Di tahap **2. Bahan pendukung**, isi pustaka dan lampiran, lalu upload gambar dan logo.
 4. Di tahap **3. Periksa**, sesuaikan margin bila perlu dan cek hasilnya di tab **Preview**. Lalu di tahap
    **4. Buat file**, klik **Buat file Word** dan unduh file .docx.
-5. Buka di **Microsoft Word**. Klik **Yes** saat diminta memperbarui *fields*
-   (atau Cmd + A lalu Fn + F9). Daftar isi, tabel, gambar, dan lampiran akan terisi dengan nomor halaman.
+5. Buka di **Microsoft Word** dan tunggu sampai file selesai dimuat. Lalu tekan Ctrl + A dan F9
+   (di Mac: Cmd + A dan Fn + F9). Daftar isi, tabel, gambar, dan lampiran akan terisi dengan nomor halaman.
 6. Isian **tersimpan otomatis** setiap ada perubahan. Saat aplikasi dibuka lagi, klik **Lanjutkan**
    untuk meneruskan pekerjaan terakhir. Untuk cadangan di tempat lain (flashdisk, Google Drive),
    tetap bisa pakai **"Simpan progres (.json)"** di sidebar.
