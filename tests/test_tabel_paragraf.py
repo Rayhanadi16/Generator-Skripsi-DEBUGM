@@ -124,3 +124,30 @@ def test_pengaturan_di_tab_format(aplikasi):
     tombol = next(b for b in at.button if b.label == "Kembalikan ke bawaan panduan")
     tombol.click().run()
     assert at.session_state["mg_huruf_tabel_pt"] == 12
+
+
+URUTAN_SKEMA = {   # urutan anak elemen menurut skema Word; salah urut membuat Word menganggap file rusak
+    "tblPr": "tblStyle tblpPr tblOverlap bidiVisual tblStyleRowBandSize tblStyleColBandSize tblW jc "
+             "tblCellSpacing tblInd tblBorders shd tblLayout tblCellMar tblLook tblCaption tblDescription",
+    "trPr": "cnfStyle divId gridBefore gridAfter wBefore wAfter cantSplit trHeight tblHeader tblCellSpacing jc hidden",
+    "tcPr": "cnfStyle tcW gridSpan hMerge vMerge tcBorders shd noWrap tcMar textDirection tcFitText vAlign hideMark",
+    "sectPr": "headerReference footerReference footnotePr endnotePr type pgSz pgMar paperSrc pgBorders lnNumType "
+              "pgNumType cols formProt vAlign noEndnote titlePg textDirection bidi rtlGutter docGrid printerSettings",
+}
+
+
+def test_urutan_elemen_sesuai_skema_word():
+    import json
+    from pathlib import Path
+    data = json.loads((Path(__file__).parent.parent / "contoh_data.json").read_text())
+    data["bab"][0]["subbab"][0]["isi"] += "\n" + _isi_tabel(TABEL_LEBAR)
+    dok = _dokumen(data)
+    w = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+    for induk, urutan in URUTAN_SKEMA.items():
+        urutan = urutan.split()
+        for el in dok.element.body.iter(w + induk):
+            anak = [c.tag.replace(w, "") for c in el if c.tag.startswith(w)]
+            assert all(a in urutan for a in anak), (induk, anak)
+            assert [urutan.index(a) for a in anak] == sorted(urutan.index(a) for a in anak), (induk, anak)
+    settings = [c.tag.replace(w, "") for c in dok.settings.element]
+    assert settings.index("updateFields") < settings.index("compat")

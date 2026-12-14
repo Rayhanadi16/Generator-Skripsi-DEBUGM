@@ -246,19 +246,36 @@ def lebar_kolom_tabel(sel, lebar_cm, ukuran_pt=12):
     return [round(x, 2) for x in lebar]
 
 
+def _sisipkan_sebelum(induk, el, penerus):
+    """Sisipkan el tepat sebelum anak pertama induk yang namanya ada di penerus (elemen yang menurut
+    skema Word harus datang sesudah el); bila tidak ada, taruh di akhir. Word menganggap file rusak
+    bila anak elemen salah urut, lalu membuang isinya saat memulihkan file."""
+    tag = {qn(f"w:{n}") for n in penerus if not n.startswith("{m}")}
+    tag |= {"{http://schemas.openxmlformats.org/officeDocument/2006/math}" + n[3:] for n in penerus if n.startswith("{m}")}
+    for i, anak in enumerate(induk):
+        if anak.tag in tag:
+            induk.insert(i, el)
+            return el
+    induk.append(el)
+    return el
+
+
 def _kunci_lebar_tabel(tabel, lebar_cm):
     """Tabel berlebar tetap: Word tidak boleh melebarkannya melewati margin."""
+    # Urutan anak w:tblPr diatur skema Word; elemen yang salah urut membuat Word menganggap file rusak
+    # dan membuang tabel saat memulihkannya. Karena itu tblLayout dibuat lewat python-docx dan tblW
+    # disisipkan di tempatnya, bukan ditambahkan di akhir.
     tblpr = tabel._tbl.tblPr
-    lay = OxmlElement("w:tblLayout")
-    lay.set(qn("w:type"), "fixed")
-    tblpr.append(lay)
+    tabel.autofit = False                       # <w:tblLayout w:type="fixed"/>
     tblw = tblpr.find(qn("w:tblW"))
-    if tblw is None:
+    if tblw is None:                            # tabel python-docx selalu punya tblW; jaga-jaga saja
         tblw = OxmlElement("w:tblW")
-        tblpr.append(tblw)
+        sebelum = [qn(f"w:{n}") for n in ("tblStyle", "tblpPr", "tblOverlap", "bidiVisual",
+                                          "tblStyleRowBandSize", "tblStyleColBandSize")]
+        posisi = max([i + 1 for i, el in enumerate(tblpr) if el.tag in sebelum] or [0])
+        tblpr.insert(posisi, tblw)
     tblw.set(qn("w:type"), "dxa")
     tblw.set(qn("w:w"), str(int(round(sum(lebar_cm) * 567))))
-    tabel.autofit = False
     for c, lebar in enumerate(lebar_cm):
         tabel.columns[c].width = Cm(lebar)
         for cell in tabel.columns[c].cells:
@@ -441,7 +458,9 @@ class PembangunTA:
             pg = sectpr.find(qn("w:pgNumType"))
             if pg is None:
                 pg = OxmlElement("w:pgNumType")
-                sectpr.append(pg)
+                _sisipkan_sebelum(sectpr, pg, ("cols", "formProt", "vAlign", "noEndnote", "titlePg",
+                                               "textDirection", "bidi", "rtlGutter", "docGrid",
+                                               "printerSettings", "sectPrChange"))
             pg.set(qn("w:fmt"), format_nomor)
             pg.set(qn("w:start"), str(mulai))
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER if posisi == "tengah" else WD_ALIGN_PARAGRAPH.RIGHT
@@ -915,7 +934,12 @@ class PembangunTA:
         # Minta Word memperbarui daftar isi otomatis saat file dibuka
         upd = OxmlElement("w:updateFields")
         upd.set(qn("w:val"), "true")
-        self.doc.settings.element.append(upd)
+        _sisipkan_sebelum(self.doc.settings.element, upd,
+                          ("hdrShapeDefaults", "footnotePr", "endnotePr", "compat", "docVars", "rsids",
+                           "{m}mathPr", "attachedSchema", "themeFontLang", "clrSchemeMapping",
+                           "doNotIncludeSubdocsInStats", "doNotAutoCompressPictures", "forceUpgrade", "captions",
+                           "readModeInkLockDown", "smartTagType", "schemaLibrary", "shapeDefaults",
+                           "doNotEmbedSmartTags", "decimalSymbol", "listSeparator"))
 
         props = self.doc.core_properties
         props.title = self.data["identitas"].get("judul_id") or "Tugas Akhir"
