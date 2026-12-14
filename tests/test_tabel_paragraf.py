@@ -151,3 +151,20 @@ def test_urutan_elemen_sesuai_skema_word():
             assert [urutan.index(a) for a in anak] == sorted(urutan.index(a) for a in anak), (induk, anak)
     settings = [c.tag.replace(w, "") for c in dok.settings.element]
     assert settings.index("updateFields") < settings.index("compat")
+
+
+def test_field_daftar_tabel_tanpa_pemisah_wilayah():
+    """\\t "Judul Tabel,1" kosong di Word berwilayah Indonesia (pemisahnya titik koma)."""
+    import json
+    import re
+    from pathlib import Path
+    data = json.loads((Path(__file__).parent.parent / "contoh_data.json").read_text())
+    data["bab"][0]["subbab"][0]["isi"] += "\n" + _isi_tabel(TABEL_LEBAR)
+    dok = _dokumen(data)
+    w = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+    kode = [t.text for t in dok.element.body.iter(w + "instrText") if "TOC" in (t.text or "")]
+    daftar = [k for k in kode if "\\t" in k]
+    assert any('"Judul Tabel"' in k for k in daftar)
+    assert not any(re.search(r'\\t "[^"]*[,;]', k) for k in daftar), daftar
+    gaya = {p.style.name for p in dok.paragraphs if p.text.startswith("Tabel ")}
+    assert "Judul Tabel" in gaya

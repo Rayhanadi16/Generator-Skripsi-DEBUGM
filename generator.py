@@ -898,17 +898,21 @@ class PembangunTA:
         self._ganti_halaman()
         self._halaman_daftar("DAFTAR ISI", 'TOC \\o "1-3" \\h \\z \\u',
                              "Klik kanan di sini lalu pilih Update Field untuk menampilkan daftar isi.")
+        # Daftar tabel/gambar/lampiran memakai \t "Nama Gaya" TANPA ",1". Word membaca pemisah di dalam
+        # \t mengikuti pengaturan wilayah komputer (koma atau titik koma); "Judul Tabel,1" di komputer
+        # berwilayah Indonesia dibaca sebagai nama gaya "Judul Tabel,1" sehingga daftarnya kosong.
+        # Tanpa level, Word memakai level 1, dan tidak ada pemisah yang bisa salah dibaca.
         if ada_tabel:
             self._ganti_halaman()
-            self._halaman_daftar("DAFTAR TABEL", 'TOC \\h \\z \\t "Judul Tabel,1"',
+            self._halaman_daftar("DAFTAR TABEL", 'TOC \\h \\z \\t "Judul Tabel"',
                                  "Klik kanan di sini lalu pilih Update Field.")
         if ada_gambar:
             self._ganti_halaman()
-            self._halaman_daftar("DAFTAR GAMBAR", 'TOC \\h \\z \\t "Judul Gambar,1"',
+            self._halaman_daftar("DAFTAR GAMBAR", 'TOC \\h \\z \\t "Judul Gambar"',
                                  "Klik kanan di sini lalu pilih Update Field.")
         if ada_lampiran:
             self._ganti_halaman()
-            self._halaman_daftar("DAFTAR LAMPIRAN", 'TOC \\h \\z \\t "Judul Lampiran,1"',
+            self._halaman_daftar("DAFTAR LAMPIRAN", 'TOC \\h \\z \\t "Judul Lampiran"',
                                  "Klik kanan di sini lalu pilih Update Field.")
         if (self.data.get("istilah") or "").strip():
             self._ganti_halaman()
