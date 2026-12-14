@@ -19,8 +19,8 @@ PEMBARUAN = [
             "Daftar tabel, daftar gambar, dan daftar lampiran sekarang terisi di Word yang memakai "
             "pengaturan wilayah Indonesia. Sebelumnya daftar ini kosong.",
             "Nomor halaman di semua daftar tidak lagi berubah jadi 1. Word tidak lagi bertanya soal update "
-            "fields saat file dibuka; setelah file selesai dimuat, tekan Ctrl + A lalu F9 "
-            "(di Mac: Cmd + A lalu Fn + F9) untuk mengisi semua daftar.",
+            "fields saat file dibuka. Setelah file selesai dimuat, klik kanan di tulisan Daftar belum terisi "
+            "lalu pilih Update Field, di setiap halaman daftar.",
             "File Word sekarang tersusun sesuai aturan format Word, jadi lebih aman dibuka di Word versi lain.",
         ],
     },

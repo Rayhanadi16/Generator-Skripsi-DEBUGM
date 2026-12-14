@@ -247,8 +247,7 @@ def lebar_kolom_tabel(sel, lebar_cm, ukuran_pt=12):
 
 
 # Teks sementara di daftar isi/tabel/gambar/lampiran sampai pengguna memperbarui field di Word.
-PETUNJUK_DAFTAR = ("Daftar belum terisi. Tunggu file selesai dimuat, lalu tekan Ctrl + A dan F9 "
-                   "(di Mac: Cmd + A dan Fn + F9).")
+PETUNJUK_DAFTAR = "Daftar belum terisi. Klik kanan di tulisan ini, lalu pilih Update Field."
 
 
 def _sisipkan_sebelum(induk, el, penerus):

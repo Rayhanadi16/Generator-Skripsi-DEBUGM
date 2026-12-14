@@ -53,4 +53,4 @@ def test_versi_1_13_tercatat():
 def test_versi_1_14_tercatat():
     assert pb.VERSI == "1.14"
     poin = " ".join(pb.PEMBARUAN[0]["poin"])
-    assert "daftar gambar" in poin and "Cmd + A" in poin
+    assert "daftar gambar" in poin and "Update Field" in poin

@@ -64,16 +64,16 @@ Yogyakarta, 7 November 2026
 Penulis
 
 DAFTAR ISI
-Daftar belum terisi. Tunggu file selesai dimuat, lalu tekan Ctrl + A dan F9 (di Mac: Cmd + A dan Fn + F9).
+Daftar belum terisi. Klik kanan di tulisan ini, lalu pilih Update Field.
 
 DAFTAR TABEL
-Daftar belum terisi. Tunggu file selesai dimuat, lalu tekan Ctrl + A dan F9 (di Mac: Cmd + A dan Fn + F9).
+Daftar belum terisi. Klik kanan di tulisan ini, lalu pilih Update Field.
 
 DAFTAR GAMBAR
-Daftar belum terisi. Tunggu file selesai dimuat, lalu tekan Ctrl + A dan F9 (di Mac: Cmd + A dan Fn + F9).
+Daftar belum terisi. Klik kanan di tulisan ini, lalu pilih Update Field.
 
 DAFTAR LAMPIRAN
-Daftar belum terisi. Tunggu file selesai dimuat, lalu tekan Ctrl + A dan F9 (di Mac: Cmd + A dan Fn + F9).
+Daftar belum terisi. Klik kanan di tulisan ini, lalu pilih Update Field.
 
 DAFTAR ISTILAH
 Literasi keuangan	: pengetahuan dan keterampilan mengelola keuangan

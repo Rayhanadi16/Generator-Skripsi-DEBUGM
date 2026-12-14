@@ -1757,9 +1757,16 @@ def tampil_buat_file():
                                    mime="application/pdf")
     st.subheader("Setelah file dibuka di Word")
     st.markdown("""
+Daftar isi, daftar tabel, daftar gambar, dan daftar lampiran perlu diisi sekali di Word supaya nomor halamannya benar.
+
 1. Tunggu sampai file selesai dimuat (jumlah halaman di pojok kiri bawah berhenti berubah).
-2. Tekan **Ctrl + A** lalu **F9** (di Mac: **Cmd + A** lalu **Fn + F9**). Bila Word bertanya, pilih **Update entire table**.
-3. Daftar isi, daftar tabel, daftar gambar, dan daftar lampiran terisi lengkap dengan nomor halaman.
+2. Di halaman Daftar Isi, klik kanan di tulisan *Daftar belum terisi*, lalu pilih **Update Field**.
+3. Ulangi di halaman Daftar Tabel, Daftar Gambar, dan Daftar Lampiran.
+4. Simpan file. Bila nanti isi laporan bergeser, ulangi langkah 2, lalu pilih **Update entire table**.
+
+Cara cepat mengisi semua daftar sekaligus: tekan **Ctrl + A** lalu **F9** di Windows. Di MacBook, tekan
+**Cmd + A**, lalu tahan **fn** dan tekan tombol **⏭** di baris paling atas (itulah F9). Di MacBook dengan
+Touch Bar, tahan **fn** sampai Touch Bar menampilkan F1 sampai F12, lalu sentuh **F9**.
 """)
 
 
