@@ -179,3 +179,26 @@ def test_field_daftar_tabel_tanpa_pemisah_wilayah():
     assert not any(re.search(r'\\t "[^"]*[,;]', k) for k in daftar), daftar
     gaya = {p.style.name for p in dok.paragraphs if p.text.startswith("Tabel ")}
     assert "Judul Tabel" in gaya
+
+
+def test_sampul_judul_panjang_tetap_satu_halaman():
+    """Jarak sampul dirapatkan bila judul panjang, dan generator serta preview memakai angka yang sama."""
+    from generator import FORMAT_DEB_SV_UGM, JARAK_SAMPUL, jarak_sampul
+    pendek = {"judul_id": "Analisis Data", "judul_en": "Data Analysis"}
+    panjang = {"judul_id": " ".join(["Pengaruh Variabel Ekonomi Makro terhadap Kinerja Sektor"] * 4),
+               "judul_en": " ".join(["The Effect of Macroeconomic Variables on Sector Performance"] * 4)}
+    longgar = jarak_sampul(pendek, FORMAT_DEB_SV_UGM)
+    rapat = jarak_sampul(panjang, FORMAT_DEB_SV_UGM)
+    assert all(rapat[k] < longgar[k] <= JARAK_SAMPUL[k] for k in JARAK_SAMPUL)
+    assert all(v >= 0 for v in rapat.values())
+
+    import json
+    from pathlib import Path
+    data = json.loads((Path(__file__).parent.parent / "contoh_data.json").read_text())
+    data["identitas"].update(panjang)
+    dok = _dokumen(data)
+    assert dok.paragraphs[2].paragraph_format.space_after.pt == rapat["judul_en"]
+
+    import preview
+    html = preview.halaman_html(data, {}, None)
+    assert f"margin-bottom:{rapat['judul_en']}pt" in html and f"margin-bottom:{rapat['nim']}pt" in html

@@ -15,7 +15,7 @@ import periksa_tulisan
 import rujukan
 import rumus
 import sitasi
-from generator import (FORMAT_DEB_SV_UGM, RE_GAMBAR, RE_LIST1, RE_LIST2, RE_LIST3, RE_RUMUS, RE_TABEL_BUKA,
+from generator import (FORMAT_DEB_SV_UGM, jarak_sampul, RE_GAMBAR, RE_LIST1, RE_LIST2, RE_LIST3, RE_RUMUS, RE_TABEL_BUKA,
                        RE_TABEL_TUTUP, ROMAWI, format_dari, hitung_kata, jarak_footer_cm, judul_kapital,
                        lebar_kolom_tabel,
                        urutkan_kata_kunci)
@@ -198,18 +198,19 @@ class PreviewHTML:
         i = self.id
         logo = (_img(self.logo, f"width:{self.f['lebar_logo_cm']}cm;height:{self.f['tinggi_logo_cm']}cm")
                 if self.logo else '<div class="logo-ph">Lambang UGM<br>5,5 × 5,71 cm<br>(belum diupload)</div>')
+        j = jarak_sampul(i, self.f)
         isi = f"""
         <div class="c" style="line-height:1.15">
-          <p class="b" style="font-size:14pt;margin-bottom:22pt">TUGAS AKHIR</p>
-          <p class="b" style="font-size:14pt">{html.escape((i.get('judul_id') or '').upper()) or _ph('[JUDUL TUGAS AKHIR]')}</p>
-          <p class="b i" style="margin:4pt 0 44pt">{html.escape((i.get('judul_en') or '').upper()) or _ph('[JUDUL BAHASA INGGRIS]')}</p>
-          <p style="margin-bottom:18pt">Disusun untuk memenuhi persyaratan mencapai gelar Sarjana Terapan</p>
+          <p class="b" style="font-size:14pt;margin-bottom:{j['tugas_akhir']}pt">TUGAS AKHIR</p>
+          <p class="b" style="font-size:14pt;line-height:1.32;margin-bottom:{j['judul_id']}pt">{html.escape((i.get('judul_id') or '').upper()) or _ph('[JUDUL TUGAS AKHIR]')}</p>
+          <p class="b i" style="line-height:1.32;margin-bottom:{j['judul_en']}pt">{html.escape((i.get('judul_en') or '').upper()) or _ph('[JUDUL BAHASA INGGRIS]')}</p>
+          <p style="margin-bottom:{j['disusun']}pt">Disusun untuk memenuhi persyaratan mencapai gelar Sarjana Terapan</p>
           <p>Dosen Pembimbing</p>
-          <p style="margin-bottom:32pt">{html.escape(i.get('pembimbing') or '') or _ph('[Nama Dosen Pembimbing]')}</p>
-          <div style="margin-bottom:32pt">{logo}</div>
+          <p style="margin-bottom:{j['pembimbing']}pt">{html.escape(i.get('pembimbing') or '') or _ph('[Nama Dosen Pembimbing]')}</p>
+          <div style="margin-bottom:{j['logo']}pt">{logo}</div>
           <p>Oleh:</p>
           <p class="b">{html.escape(judul_kapital(i.get('nama') or '')) or _ph('[Nama Mahasiswa]')}</p>
-          <p style="margin-bottom:60pt">{html.escape(i.get('nim') or '') or _ph('[NIM]')}</p>
+          <p style="margin-bottom:{j['nim']}pt">{html.escape(i.get('nim') or '') or _ph('[NIM]')}</p>
           <p class="b">{html.escape((i.get('prodi') or '').upper()) or _ph('[NAMA PROGRAM STUDI]')}</p>
           {''.join(f'<p class="b">{x}</p>' for x in self.f['institusi'])}
           <p class="b">{html.escape(str(i.get('tahun') or '')) or _ph('[TAHUN]')}</p>

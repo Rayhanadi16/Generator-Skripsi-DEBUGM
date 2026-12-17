@@ -51,6 +51,12 @@ def test_versi_1_13_tercatat():
 
 
 def test_versi_1_14_tercatat():
-    assert pb.VERSI == "1.14"
-    poin = " ".join(pb.PEMBARUAN[0]["poin"])
+    entri = next(e for e in pb.PEMBARUAN if e["versi"] == "1.14")
+    poin = " ".join(entri["poin"])
     assert "daftar gambar" in poin and "Update Field" in poin
+
+
+def test_versi_1_15_tercatat():
+    assert pb.VERSI == "1.15"
+    poin = " ".join(pb.PEMBARUAN[0]["poin"])
+    assert "Sampul" in poin and "satu halaman" in poin

@@ -206,6 +206,49 @@ def _lebar_em(teks):
     return sum(0.7 if c.isupper() else 0.3 if c in " .,;:()[]/'!ijlft" else 0.5 for c in teks)
 
 
+def _jumlah_baris(teks, ukuran_pt, lebar_cm, tebal=False):
+    """Perkiraan jumlah baris teks rata tengah setelah dibungkus kata demi kata."""
+    muat = lebar_cm / (ukuran_pt * 2.54 / 72) / (1.06 if tebal else 1.0)     # lebar baris dalam em
+    baris, isi = 1, 0.0
+    for kata in (teks or "").split():
+        w = _lebar_em(kata)
+        if isi and isi + 0.3 + w > muat:
+            baris, isi = baris + 1, w
+        else:
+            isi += (0.3 if isi else 0) + w
+    return baris
+
+
+# Jarak kosong (pt) di bawah tiap blok sampul, sebelum dirapatkan.
+JARAK_SAMPUL = {"tugas_akhir": 30, "judul_id": 6, "judul_en": 60, "disusun": 24, "pembimbing": 42,
+                "logo": 42, "nim": 84}
+
+
+def jarak_sampul(identitas, fmt):
+    """Jarak antarblok sampul (pt) supaya sampul selalu muat satu halaman. Bila judul panjang, semua
+    jarak dirapatkan sebanding. Dipakai generator dan preview supaya keduanya sama."""
+    lebar = fmt["kertas_lebar_cm"] - fmt["margin_kiri_cm"] - fmt["margin_kanan_cm"]
+    tinggi = (fmt["kertas_tinggi_cm"] - fmt["margin_atas_cm"] - fmt["margin_bawah_cm"]) * 72 / 2.54
+
+    def baris(teks, ukuran=12, spasi=1.0, tebal=False):
+        return _jumlah_baris(teks, ukuran, lebar, tebal) * ukuran * 1.15 * spasi
+
+    d = identitas or {}
+    isi = (baris("TUGAS AKHIR", 14, tebal=True)
+           + baris((d.get("judul_id") or "[JUDUL TUGAS AKHIR]").upper(), 14, 1.15, True)
+           + baris((d.get("judul_en") or "[JUDUL DALAM BAHASA INGGRIS]").upper(), 12, 1.15, True)
+           + baris("Disusun untuk memenuhi persyaratan mencapai gelar Sarjana Terapan")
+           + baris("Dosen Pembimbing") + baris(d.get("pembimbing") or "[Nama Dosen Pembimbing, gelar lengkap]")
+           + fmt["tinggi_logo_cm"] * 72 / 2.54 + 4
+           + baris("Oleh:") + baris(d.get("nama") or "[Nama Mahasiswa]", tebal=True) + baris(d.get("nim") or "[NIM]")
+           + baris((d.get("prodi") or "[NAMA PROGRAM STUDI]").upper(), tebal=True)
+           + sum(baris(b, tebal=True) for b in fmt["institusi"]) + baris("2025", tebal=True))
+    sisa = tinggi - 24 - isi                       # 24 pt cadangan supaya tidak mepet ke halaman berikut
+    total = sum(JARAK_SAMPUL.values())
+    kali = 1.0 if sisa >= total else max(sisa, 0) / total
+    return {k: round(v * kali, 1) for k, v in JARAK_SAMPUL.items()}
+
+
 def lebar_kolom_tabel(sel, lebar_cm, ukuran_pt=12):
     """Lebar tiap kolom (cm) yang jumlahnya tepat lebar_cm. Mula-mula setiap kolom selebar kata
     terpanjangnya. Bila belum muat, kolom dipersempit selangkah demi selangkah dengan mengorbankan
@@ -513,14 +556,19 @@ class PembangunTA:
     def sampul(self):
         d = self.data["identitas"]
         C = WD_ALIGN_PARAGRAPH.CENTER
-        self._p("TUGAS AKHIR", align=C, bold=True, ukuran=14, spasi=1.0, sesudah=30)
-        self._p((d.get("judul_id") or "[JUDUL TUGAS AKHIR]").upper(), align=C, bold=True, ukuran=14, spasi=1.15, sesudah=6)
-        self._p((d.get("judul_en") or "[JUDUL DALAM BAHASA INGGRIS]").upper(), align=C, bold=True, italic=True, ukuran=12, spasi=1.15, sesudah=60)
-        self._p("Disusun untuk memenuhi persyaratan mencapai gelar Sarjana Terapan", align=C, spasi=1.0, sesudah=24)
+        j = jarak_sampul(d, self.f)
+        self._p("TUGAS AKHIR", align=C, bold=True, ukuran=14, spasi=1.0, sesudah=j["tugas_akhir"])
+        self._p((d.get("judul_id") or "[JUDUL TUGAS AKHIR]").upper(), align=C, bold=True, ukuran=14, spasi=1.15,
+                sesudah=j["judul_id"])
+        self._p((d.get("judul_en") or "[JUDUL DALAM BAHASA INGGRIS]").upper(), align=C, bold=True, italic=True,
+                ukuran=12, spasi=1.15, sesudah=j["judul_en"])
+        self._p("Disusun untuk memenuhi persyaratan mencapai gelar Sarjana Terapan", align=C, spasi=1.0,
+                sesudah=j["disusun"])
         self._p("Dosen Pembimbing", align=C, spasi=1.0)
-        self._p(d.get("pembimbing") or "[Nama Dosen Pembimbing, gelar lengkap]", align=C, spasi=1.0, sesudah=42)
+        self._p(d.get("pembimbing") or "[Nama Dosen Pembimbing, gelar lengkap]", align=C, spasi=1.0,
+                sesudah=j["pembimbing"])
 
-        p = self._p(align=C, spasi=1.0, sesudah=42)
+        p = self._p(align=C, spasi=1.0, sesudah=j["logo"])
         if self.logo:
             p.add_run().add_picture(io.BytesIO(self.logo), width=Cm(self.f["lebar_logo_cm"]), height=Cm(self.f["tinggi_logo_cm"]))
         else:
@@ -531,7 +579,7 @@ class PembangunTA:
 
         self._p("Oleh:", align=C, spasi=1.0)
         self._p(judul_kapital(d.get("nama") or "[Nama Mahasiswa]"), align=C, bold=True, spasi=1.0)
-        self._p(d.get("nim") or "[NIM]", align=C, spasi=1.0, sesudah=84)
+        self._p(d.get("nim") or "[NIM]", align=C, spasi=1.0, sesudah=j["nim"])
         self._p((d.get("prodi") or "[NAMA PROGRAM STUDI]").upper(), align=C, bold=True, spasi=1.0)
         for baris in self.f["institusi"]:
             self._p(baris, align=C, bold=True, spasi=1.0)

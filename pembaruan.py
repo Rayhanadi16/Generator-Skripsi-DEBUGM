@@ -12,6 +12,17 @@ BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustu
 
 PEMBARUAN = [
     {
+        "versi": "1.15",
+        "tanggal": date(2026, 12, 17),
+        "judul": "Sampul selalu muat satu halaman",
+        "poin": [
+            "Sampul selalu muat satu halaman di Word, termasuk untuk judul yang panjang. Sebelumnya nama "
+            "program studi dan universitas bisa terdorong ke halaman kedua, padahal di preview terlihat muat.",
+            "Preview sampul sekarang memakai jarak yang sama dengan file Word, jadi yang terlihat di preview "
+            "sama dengan hasil unduhan.",
+        ],
+    },
+    {
         "versi": "1.14",
         "tanggal": date(2026, 12, 14),
         "judul": "Perbaikan daftar tabel, gambar, dan lampiran di Word",

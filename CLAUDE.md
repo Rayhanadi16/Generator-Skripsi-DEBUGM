@@ -34,6 +34,7 @@ Isi subbab adalah teks biasa dengan penanda: `### Judul`, `[[GAMBAR: file | Judu
 
 - Format mengikuti Panduan TA 2025 DEB SV UGM. Angkanya hanya ada di `FORMAT_DEB_SV_UGM`.
 - Yang boleh diubah pengguna (margin dan `ATURAN_TAMBAHAN`: jarak antarparagraf, huruf tabel) disimpan di `data["format"]`, dibaca `format_dari()`, dengan kunci widget `mg_*`. Bawaannya tetap angka panduan.
+- Jarak antarblok sampul dihitung `generator.jarak_sampul()`, dipakai generator dan preview. Jarak dirapatkan sebanding bila judul panjang supaya sampul tetap satu halaman.
 - Lebar kolom tabel dihitung `generator.lebar_kolom_tabel()`, dipakai generator dan preview supaya keduanya sama. Tabel Word berlebar tetap sehingga tidak melewati margin.
 - Semua teks antarmuka berbahasa Indonesia yang santai tapi rapi, tanpa em dash dan tanpa emoji.
 - Nama fungsi dan variabel berbahasa Indonesia, mengikuti kode yang sudah ada.
